@@ -1,28 +1,58 @@
-# Cactus & Eucalyptus Flowering Map
+# Plant Flowering Web GIS
 
-An interactive Leaflet map that joins parcel geometries from `Localisation1.shp` with flowering information from `base de données.xlsx`.
+An interactive web map for exploring mapped parcels and their expected plant flowering periods. The project combines parcel geometries from a shapefile with species and flowering information from an Excel workbook.
 
-## Requirements
+## Live demo
 
-- Node.js 18 or newer
-- The Excel workbook and complete shapefile set
-- Internet access for Leaflet and OpenStreetMap assets
+[Open the GitHub Pages map](https://mohamedchandoul71-blip.github.io/plant-flowering-web-gis/)
+
+The Pages workflow builds the map data from the source spreadsheet and shapefile before publishing the static site.
+
+## Features
+
+- Interactive map built with [Leaflet](https://leafletjs.com/) and [OpenStreetMap](https://www.openstreetmap.org/).
+- Date filtering based on the selected month.
+- Plant/species filtering.
+- Plant-specific map colours and a generated legend.
+- Parcel popups with available species and flowering information.
+- Optional distance filter around the map centre or a point selected on the map.
+- Build-time data audit for parcel-ID matching and area calculations.
+
+## Data pipeline
+
+`build_data.js` reads the Excel workbook and shapefile, normalizes parcel identifiers, joins flowering attributes to spatial features, and writes:
+
+- `parcels.json` — GeoJSON consumed by the browser map.
+- `data-audit.json` — summary diagnostics, including unmatched and duplicate parcel IDs.
+
+The generated files are build outputs and are not required to be committed to the source repository when using the included GitHub Pages workflow.
 
 ## Run locally
 
-From the repository directory:
+### Requirements
+
+- Node.js 18 or newer
+- npm
+- The source Excel workbook and complete shapefile sidecar files
+- Internet access for Leaflet and OpenStreetMap assets
+
+### Steps
 
 ```bash
+git clone https://github.com/mohamedchandoul71-blip/plant-flowering-web-gis.git
+cd plant-flowering-web-gis
 npm install
 npm run build-data
 npm start
 ```
 
-Open **http://localhost:3000**. Do not open `index.html` directly using a `file://` URL; the map loads generated GeoJSON over HTTP.
+Then open [http://localhost:3000](http://localhost:3000).
 
-## Input files
+Do not open `index.html` directly through a `file://` URL: the page fetches the generated `parcels.json` file over HTTP.
 
-Keep these files in the repository root:
+## Source data files
+
+Keep these source files in the repository root:
 
 - `base de données.xlsx`
 - `Localisation1.shp`
@@ -31,28 +61,33 @@ Keep these files in the repository root:
 - `Localisation1.prj` (recommended)
 - Other shapefile sidecar files, if supplied
 
-The builder reads the `flori` worksheet if present, otherwise the first worksheet. It recognizes common variants of parcel-ID, species, dominant-species, and flowering-period headings. If your workbook uses different column headings, update the aliases in `build_data.js`.
+The builder uses the worksheet named `flori` when available; otherwise it uses the first worksheet. It recognizes common variants of parcel-ID, species, dominant-species, and flowering-period column names. If the source workbook uses different headings, review the aliases in `build_data.js`.
 
-## Generated outputs
+## Important interpretation notes
 
-- `parcels.json`: GeoJSON used by the browser map
-- `data-audit.json`: join diagnostics, including unmatched IDs and duplicate spreadsheet IDs
-
-The build command exits with a non-zero code when required files are missing or processing fails.
-
-## Map behavior and limitations
-
-- The date filter uses the **month** of the selected date.
-- Species names are split only on common list separators (slash, comma, semicolon, or pipe), not on spaces.
-- The radius filter measures distance from the selected map point to each feature's bounding-box centre. It is approximate; it does not test whether a polygon intersects the circle.
-- Different map features can share one parcel ID, so feature count and unique parcel count are different.
-- If a positive source area is unavailable, the builder estimates area from polygon geometry and marks `superficieSource` as `geometry`. Validate these estimates against official area data before relying on them.
-- Flowering status is an expected period from the spreadsheet, not a live observation.
+- The date selector filters by **month**, not by exact daily flowering observations.
+- Flowering periods represent information in the source spreadsheet; they are not live field observations.
+- The radius filter uses the centre of each feature's bounding box as an approximation. It does not test whether a parcel polygon intersects the radius circle.
+- Multiple map features can share one parcel ID, so feature count and unique parcel count may differ.
+- When source area is missing or zero, the builder estimates area from polygon geometry and marks the value as geometry-derived. Validate estimates before using them for operational decisions.
+- Review `data-audit.json` after each data build, especially unmatched IDs, duplicate spreadsheet IDs, and estimated areas.
 
 ## Deployment
 
-Use a Node.js host and run `npm install`, `npm run build-data`, then `npm start`. The generated `parcels.json` must be in the same directory as `app.js`. The Express server only exposes the map, generated data, audit report, and health endpoint; it does not serve the source workbook or shapefile files.
+The workflow in `.github/workflows/deploy-pages.yml` runs on pushes to `main` and manual dispatch. It installs dependencies, generates and validates the GeoJSON and audit report, then publishes the static map to GitHub Pages.
 
-## Data quality
+For a Node.js server deployment, run `npm install`, `npm run build-data`, and `npm start`. The Express server exposes the map, generated data, audit report, and health endpoint; it does not serve the source workbook or shapefile files.
 
-Review `data-audit.json` after each build. Pay particular attention to unmatched parcel IDs, duplicate Excel IDs, missing area values, and geometry-derived area estimates. A successful build confirms the files could be processed; it does not prove that every source-data join is semantically correct.
+## Technologies
+
+- JavaScript (Node.js)
+- Express
+- Leaflet
+- OpenStreetMap
+- Shapefile
+- SheetJS (`xlsx`)
+- GitHub Actions and GitHub Pages
+
+## Author
+
+**Mohamed Chandoul** · [GitHub](https://github.com/mohamedchandoul71-blip) · [LinkedIn](https://www.linkedin.com/in/mohamed-chandoul-1a3a5832a/)
